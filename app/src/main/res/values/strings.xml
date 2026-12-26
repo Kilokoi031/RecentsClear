@@ -8,7 +8,7 @@
     <string name="mode_default">默认</string>
     <string name="mode_hidden">隐藏</string>
     <string name="mode_off">关闭</string>
-    <string name="settings_note">默认：保持系统原有行为。\n隐藏：保留清理功能，仅隐藏清理按钮。\n关闭：同时移除清理按钮与清理功能。\n\n需要 HyperOS 4 + LSPosed(API 102)，作用域仅勾选「桌面 / 系统桌面」(com.miui.home)。修改后如未生效，请点「重启桌面」。当前仅适配桌面 8.01.02.9262，其他版本不会改动任何内容。</string>
+    <string name="settings_note">默认：保持系统原有行为。\n隐藏：保留清理功能，仅隐藏清理按钮。\n关闭：同时移除清理按钮与清理功能。\n\n需要 HyperOS 4 + LSPosed(API 102)，作用域仅勾选「桌面 / 系统桌面」(com.miui.home)。修改后如未生效，请点「重启桌面」。当前适配桌面 8.01.02.9262 与 8.01.03.343，其他版本不会改动任何内容。</string>
     <string name="restart_title">重启桌面</string>
     <string name="restart_desc">需要 root 权限</string>
     <string name="hide_icon_title">隐藏桌面图标</string>

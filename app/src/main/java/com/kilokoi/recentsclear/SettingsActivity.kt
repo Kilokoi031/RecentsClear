@@ -35,6 +35,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
@@ -171,75 +172,80 @@ private fun SettingsScreen(
         stringResource(R.string.mode_off),
     )
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(MiuixTheme.colorScheme.surface)
-            .verticalScroll(rememberScrollState()),
-    ) {
-        // Large page title — title1 token (32sp), matching HyperOS settings pages.
-        Text(
-            text = stringResource(R.string.page_title),
-            modifier = Modifier.padding(start = 26.dp, top = 76.dp, end = 26.dp, bottom = 8.dp),
-            style = MiuixTheme.textStyles.title1,
-            color = MiuixTheme.colorScheme.onSurface,
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        // Single Card (16dp radius) of standard preference rows.
-        Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            OverlayDropdownPreference(
-                items = modeItems,
-                selectedIndex = mode,
-                title = stringResource(R.string.settings_title),
-                summary = stringResource(R.string.settings_desc),
-                onSelectedIndexChange = {
-                    mode = it
-                    onModeChange(it)
-                },
+    // miuix popups (OverlayDropdownPopup) are hosted through Scaffold's composition
+    // locals (LocalPopupStates / MiuixPopupHost). Without a Scaffold the dropdown
+    // state toggles on tap but nothing is ever drawn.
+    Scaffold(modifier = Modifier.fillMaxSize()) { _ ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(MiuixTheme.colorScheme.surface)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            // Large page title — title1 token (32sp), matching HyperOS settings pages.
+            Text(
+                text = stringResource(R.string.page_title),
+                modifier = Modifier.padding(start = 26.dp, top = 76.dp, end = 26.dp, bottom = 8.dp),
+                style = MiuixTheme.textStyles.title1,
+                color = MiuixTheme.colorScheme.onSurface,
             )
 
-            // Inset separator between rows (preference rows don't draw one themselves).
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp)
-                    .height(0.5.dp)
-                    .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
-            )
+            Spacer(Modifier.height(16.dp))
 
-            SwitchPreference(
-                title = stringResource(R.string.hide_icon_title),
-                summary = stringResource(R.string.hide_icon_desc),
-                checked = iconHidden,
-                onCheckedChange = {
-                    iconHidden = it
-                    onIconHiddenChange(it)
-                },
-            )
+            // Single Card (16dp radius) of standard preference rows.
+            Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                OverlayDropdownPreference(
+                    items = modeItems,
+                    selectedIndex = mode,
+                    title = stringResource(R.string.settings_title),
+                    summary = stringResource(R.string.settings_desc),
+                    onSelectedIndexChange = {
+                        mode = it
+                        onModeChange(it)
+                    },
+                )
 
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp)
-                    .height(0.5.dp)
-                    .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
-            )
+                // Inset separator between rows (preference rows don't draw one themselves).
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp)
+                        .height(0.5.dp)
+                        .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+                )
 
-            ArrowPreference(
-                title = stringResource(R.string.restart_title),
-                summary = stringResource(R.string.restart_desc),
-                onClick = onRestart,
+                SwitchPreference(
+                    title = stringResource(R.string.hide_icon_title),
+                    summary = stringResource(R.string.hide_icon_desc),
+                    checked = iconHidden,
+                    onCheckedChange = {
+                        iconHidden = it
+                        onIconHiddenChange(it)
+                    },
+                )
+
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp)
+                        .height(0.5.dp)
+                        .background(MiuixTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+                )
+
+                ArrowPreference(
+                    title = stringResource(R.string.restart_title),
+                    summary = stringResource(R.string.restart_desc),
+                    onClick = onRestart,
+                )
+            }
+
+            // Footnote — footnote1 token (13sp).
+            Text(
+                text = stringResource(R.string.settings_note),
+                modifier = Modifier.padding(horizontal = 26.dp, vertical = 14.dp),
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
         }
-
-        // Footnote — footnote1 token (13sp).
-        Text(
-            text = stringResource(R.string.settings_note),
-            modifier = Modifier.padding(horizontal = 26.dp, vertical = 14.dp),
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        )
     }
 }

@@ -1,3 +1,23 @@
+## RecentsClear v1.1.0
+
+适配新版系统桌面，并修复设置页「显示方式」点击后列表不展开的问题。
+
+### 新版本适配
+
+- 适配 **桌面 8.01.03.343**（当前 HyperOS 4 版本）的 `libapp.so`：重新定位 `_ClearAnimationWidgetState._syncVisibility` / `initState` 的隐藏补丁位，以及 `_initHideAndShowRecentsAnimation` / `_buildFoldDockClearContainer` 的关闭补丁位。
+- 同时保留 **桌面 8.01.02.9262** 的支持：两版补丁表都在包里，运行时按补丁位原始指令字自动识别版本；都不匹配时不改动任何内容，只记录 WARN 日志。
+
+### 修复
+
+- 设置页「显示方式」点击后下拉列表不展开：miuix 的 `OverlayDropdownPreference` 弹窗依赖 `Scaffold` 提供的宿主（`LocalPopupStates` / `MiuixPopupHost`），原设置页没有 `Scaffold`，点击后状态切换了但没有绘制弹窗。现已用 miuix `Scaffold` 包裹页面，布局与原来保持一致。
+
+### 升级说明
+
+- 直接在旧版（v1.0.0）上覆盖安装即可（同一签名）。
+- 装好后在 LSPosed 中确认作用域仍是「桌面 / 系统桌面」（`com.miui.home`），然后点设置页「重启桌面」。
+
+---
+
 ## RecentsClear v1.0.0
 
 HyperOS 4 的 LSPosed 模块：**控制最近任务界面「清理按钮」的显示方式（默认 / 隐藏 / 关闭）**。

@@ -18,9 +18,10 @@
 // com.miui.home process) keeps in sync with the module's shared preferences:
 //     /data/user/<user>/com.miui.home/files/recents_clear.cfg   ("0" / "1" / "2")
 //
-// Target: MIUI Home 8.01.02.9262 (HyperOS 4, libapp.so arm64). Every patch site is
-// verified against its expected original instruction word(s) before anything is
-// written; on any mismatch nothing is modified and a warning is logged.
+// Target: MIUI Home 8.01.02.9262 and 8.01.03.343 (HyperOS 4, libapp.so arm64).
+// Every patch site is verified against its expected original instruction word(s)
+// before anything is written; on any mismatch nothing is modified and a warning
+// is logged.
 
 #include <android/log.h>
 #include <dlfcn.h>
@@ -64,13 +65,15 @@ struct Site {
     const char *what;
 };
 
+// ---- MIUI Home 8.01.02.9262 ---------------------------------------------------------
+
 // mode 1: hidden, clear action kept.
 //   _ClearAnimationWidgetState._syncVisibility (0x1160858):
 //     +0x14  0x540000a1  b.ne  0x1160880  -> 0x14000005  b   0x1160880  (always run body)
 //     +0x30  0x37200142  tbnz  w2,#4,0x11608b0 -> 0x1400000a b 0x11608b0 (always reverse)
 //   _ClearAnimationWidgetState.initState (0x13d6948):
 //     +0x22c 0x941193a8  bl   0x183ba14 (forward) -> 0x94119145 bl 0x183b088 (reverse)
-const Site kHiddenSites[] = {
+const Site kHiddenSites_9262[] = {
     {0x116086cu, {0x540000a1u}, {0x14000005u}, 1, "syncVisibility: 同步可见性改为无条件执行"},
     {0x1160888u, {0x37200142u}, {0x1400000au}, 1, "syncVisibility: 可见性切换恒走隐藏分支"},
     {0x13d6b74u, {0x941193a8u}, {0x94119145u}, 1, "initState: 初始动画 forward -> reverse"},
@@ -83,7 +86,7 @@ const Site kHiddenSites[] = {
 //     stp x29,x30,[x15,#-0x10]! ; mov x29,x15 ; sub x15,x15,#0x20 ; mov x0,x1
 //     -> ldr x0,[x27,#0x6380] ; mov x15,x29 ; ldp x29,x30,[x15],#0x10 ; ret
 //        (early-returns the constant empty widget found at the tail of the same function)
-const Site kOffSites[] = {
+const Site kOffSites_9262[] = {
     {0x1403ac0u, {0x94000663u}, {0xd503201fu}, 1, "最近任务：不再插入清理按钮悬浮层"},
     {0x1208234u,
      {0xa9bf79fdu, 0xaa0f03fdu, 0xd10081efu, 0xaa0103e0u},
@@ -91,11 +94,57 @@ const Site kOffSites[] = {
      4, "折叠屏清理容器：函数头早返回常量空 widget"},
 };
 
+// ---- MIUI Home 8.01.03.343 ----------------------------------------------------------
+
+// mode 1: hidden, clear action kept.
+//   _ClearAnimationWidgetState._syncVisibility (0x14020f4):
+//     +0x14  0x1402108  0x540000a1  b.ne  0x140211c -> 0x14000005  b 0x140211c
+//     +0x30  0x1402124  0x37200142  tbnz  w2,#4,0x140214c -> 0x1400000a b 0x140214c
+//   _ClearAnimationWidgetState.initState (0x164fd5c):
+//     +0x22c 0x164ff88  0x940fcb6a  bl 0x1a42d30 (AnimationController.forward)
+//                        -> 0x940fcaac bl 0x1a42a38 (AnimationController.reverse)
+const Site kHiddenSites_343[] = {
+    {0x1402108u, {0x540000a1u}, {0x14000005u}, 1, "syncVisibility: 同步可见性改为无条件执行"},
+    {0x1402124u, {0x37200142u}, {0x1400000au}, 1, "syncVisibility: 可见性切换恒走隐藏分支"},
+    {0x164ff88u, {0x940fcb6au}, {0x940fcaacu}, 1, "initState: 初始动画 forward -> reverse"},
+};
+
+// mode 2: off, button and action both removed.
+//   RecentsPageState._initHideAndShowRecentsAnimation (0x167da9c):
+//     0x167df74  0x94000663  bl 0x167f900 (_insertClearButtonOverlay) -> nop
+//   RecentsPageState._buildFoldDockClearContainer (0x149d0a0) head:
+//     stp x29,x30,[x15,#-0x10]! ; mov x29,x15 ; sub x15,x15,#0x20 ; mov x0,x1
+//     -> ldr x0,[x27,#0x63e0] ; mov x15,x29 ; ldp x29,x30,[x15],#0x10 ; ret
+const Site kOffSites_343[] = {
+    {0x167df74u, {0x94000663u}, {0xd503201fu}, 1, "最近任务：不再插入清理按钮悬浮层"},
+    {0x149d0a0u,
+     {0xa9bf79fdu, 0xaa0f03fdu, 0xd10081efu, 0xaa0103e0u},
+     {0xf971f360u, 0xaa1d03efu, 0xa8c179fdu, 0xd65f03c0u},
+     4, "折叠屏清理容器：函数头早返回常量空 widget"},
+};
+
+struct Profile {
+    const char *name;
+    const Site *hidden;
+    int hidden_count;
+    const Site *off;
+    int off_count;
+};
+
+// The launcher version is identified purely by verifying the expected original words
+// at each site: mismatching addresses on another build simply fail the check.
+const Profile kProfiles[] = {
+    {"8.01.02.9262", kHiddenSites_9262, 3, kOffSites_9262, 2},
+    {"8.01.03.343", kHiddenSites_343, 3, kOffSites_343, 2},
+};
+constexpr int kProfileCount = static_cast<int>(sizeof(kProfiles) / sizeof(kProfiles[0]));
+
 // ---- state ------------------------------------------------------------------------
 
 std::atomic<bool> g_thread_started{false};
 std::atomic<uintptr_t> g_libapp_base{0};  // load bias of the target libapp.so
 pid_t g_entry_pid = 0;           // pid of the process that called native_init
+const Profile *g_profile = nullptr;  // matched launcher build (nullptr = none yet)
 int g_applied = -1;              // -1 = never decided, 0 = default, 1 = hidden, 2 = off
 
 constexpr int kModeDefault = 0;
@@ -262,47 +311,54 @@ struct SiteTable {
     int count;
 };
 
-SiteTable sites_for_mode(int mode) {
-    if (mode == kModeHidden) {
-        return {kHiddenSites, static_cast<int>(sizeof(kHiddenSites) / sizeof(kHiddenSites[0]))};
-    }
-    if (mode == kModeOff) {
-        return {kOffSites, static_cast<int>(sizeof(kOffSites) / sizeof(kOffSites[0]))};
-    }
+SiteTable sites_for_mode(const Profile &p, int mode) {
+    if (mode == kModeHidden) return {p.hidden, p.hidden_count};
+    if (mode == kModeOff) return {p.off, p.off_count};
     return {nullptr, 0};
 }
 
 bool table_all_old(const SiteTable &t) {
     for (int i = 0; i < t.count; i++) {
-        if (!site_all_old(t.sites[i])) {
-            LOGW("libapp.so 与预期版本不一致：%#x 不是预期指令 (%s)", t.sites[i].va,
-                 t.sites[i].what);
-            return false;
-        }
+        if (!site_all_old(t.sites[i])) return false;
     }
     return true;
+}
+
+// Identify the launcher build by checking that every site of `mode` still holds its
+// expected original words. Mismatching addresses on another build simply fail.
+const Profile *find_profile(int mode) {
+    for (int i = 0; i < kProfileCount; i++) {
+        if (table_all_old(sites_for_mode(kProfiles[i], mode))) return &kProfiles[i];
+    }
+    return nullptr;
 }
 
 void switch_mode(int new_mode) {
     const int old = g_applied;
     if (old == new_mode) return;
-    if (old == kModeHidden || old == kModeOff) {
-        const SiteTable prev = sites_for_mode(old);
+    if (g_profile != nullptr && (old == kModeHidden || old == kModeOff)) {
+        const SiteTable prev = sites_for_mode(*g_profile, old);
         for (int i = 0; i < prev.count; i++) site_set(prev.sites[i], false);
     }
     if (new_mode == kModeHidden || new_mode == kModeOff) {
-        const SiteTable next = sites_for_mode(new_mode);
-        if (!table_all_old(next)) {
+        const Profile *p = find_profile(new_mode);
+        if (p == nullptr) {
             // Launcher version mismatch: leave everything untouched.
+            LOGW("libapp.so 与已知版本（8.01.02.9262 / 8.01.03.343）不一致，未修改任何内容");
+            g_profile = nullptr;
             g_applied = kModeDefault;
             return;
         }
+        g_profile = p;
+        const SiteTable next = sites_for_mode(*p, new_mode);
         bool ok = true;
         for (int i = 0; i < next.count; i++) {
             if (!site_set(next.sites[i], true)) ok = false;
         }
+        if (ok) LOGI("libapp.so 版本 %s", p->name);
         g_applied = ok ? new_mode : kModeDefault;
     } else {
+        g_profile = nullptr;
         g_applied = kModeDefault;
     }
     LOGI("mode -> %d (applied=%d)", new_mode, g_applied);
@@ -310,7 +366,8 @@ void switch_mode(int new_mode) {
 
 // If something rewrote our patched code back to the original, put the patch back.
 void ensure_mode(int mode) {
-    const SiteTable t = sites_for_mode(mode);
+    if (g_profile == nullptr) return;
+    const SiteTable t = sites_for_mode(*g_profile, mode);
     for (int i = 0; i < t.count; i++) {
         const Site &s = t.sites[i];
         if (site_all_new(s)) continue;
