@@ -1,0 +1,54 @@
+RecentsClear
+================
+
+This module is a standalone extraction of the "最近任务清理按钮" (recents clear
+button display mode) feature from HyperLight (LiquidGlass).
+
+Source project
+--------------
+HyperLight (LiquidGlass, com.kiminonawa.HyperLight, v1.2.6 API-102)
+  The setting `rust_clear_button_mode` (默认 / 隐藏 / 关闭) and the corresponding
+  native patch semantics (feature 18 "hidden, action kept" and feature 9 "off",
+  i.e. the exact instruction rewrites applied to MIUI Home's libapp.so) were
+  extracted from HyperLight's native dashboard patcher.
+
+The native module loading pattern (LSPosed API-102 native_init / Loaded callback,
+pre-fork hyos_spawner handling via __system_property_get / setprogname hooks,
+plus a config file dropped in the launcher's data directory) was informed by:
+  HyperChanger
+  Copyright 2026 btm_m
+  Licensed under GNU Affero General Public License v3.0 or later.
+
+HyperChanger's own clear-button implementation (feature 18 restore-the-action /
+feature 9 remove-both semantics in HomeRecentsSettings / HomeLauncherNativeConfig)
+was used to cross-check the mode mapping.
+
+Files written for this module
+-----------------------------
+  app/src/main/java/com/kilokoi/recentsclear/Main.java
+    - Remote preference sync into /data/user/<user>/com.miui.home/files/recents_clear.cfg
+  app/src/main/java/com/kilokoi/recentsclear/SettingsActivity.kt
+    - miuix settings page (display mode, hide desktop icon, restart desktop)
+  app/src/main/java/com/kilokoi/recentsclear/RootShell.kt
+    - su helper
+  app/src/main/cpp/recents_clear.cpp
+    - LSPosed native entry and libapp.so in-memory patcher
+
+Licensing
+---------
+This module as a whole is distributed under AGPL-3.0-only. The full license text is in
+the LICENSE file. In accordance with AGPL section 13, if you modify this module and make
+it available to users over a network, you must offer those users the corresponding source.
+
+The modern Xposed API (io.github.libxposed:api) is used as a compile-only dependency and
+is not bundled into the APK; its license travels with the framework at runtime.
+
+Third-party dependencies bundled into the APK
+---------------------------------------------
+  miuix (top.yukonga.miuix.kmp, compose-miuix-ui/miuix)
+    Copyright (C) compose-miuix-ui contributors
+    https://github.com/compose-miuix-ui/miuix
+    Licensed under the Apache License, Version 2.0 (Apache-2.0).
+    Used for the settings UI (MiuixTheme, Card, Text, OverlayDropdownPreference,
+    SwitchPreference, ArrowPreference).
+  Jetpack Compose / androidx (The Android Open Source Project), Apache-2.0.

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">最近任务清理按钮</string>
+    <string name="xposed_description">控制最近任务界面清理按钮的显示方式：默认 / 隐藏 / 关闭。提取自 HyperLight 的「最近任务清理按钮」功能。</string>
+    <string name="page_title">最近任务清理按钮</string>
+    <string name="settings_title">显示方式</string>
+    <string name="settings_desc">最近任务界面清理按钮的显示方式</string>
+    <string name="mode_default">默认</string>
+    <string name="mode_hidden">隐藏</string>
+    <string name="mode_off">关闭</string>
+    <string name="settings_note">默认：保持系统原有行为。\n隐藏：保留清理功能，仅隐藏清理按钮。\n关闭：同时移除清理按钮与清理功能。\n\n需要 HyperOS 4 + LSPosed(API 102)，作用域仅勾选「桌面 / 系统桌面」(com.miui.home)。修改后如未生效，请点「重启桌面」。当前仅适配桌面 8.01.02.9262，其他版本不会改动任何内容。</string>
+    <string name="restart_title">重启桌面</string>
+    <string name="restart_desc">需要 root 权限</string>
+    <string name="hide_icon_title">隐藏桌面图标</string>
+    <string name="hide_icon_desc">隐藏后可从 LSPosed 管理器打开设置</string>
+    <string name="restart_ok">已发送重启指令</string>
+    <string name="restart_fail">重启失败，请确认已授予 root 权限</string>
+    <string-array name="xposedscope">
+        <item>com.miui.home</item>
+    </string-array>
+</resources>
